@@ -1,0 +1,80 @@
+Project: A/B Test + Random Forest Predictive Model
+Author: Ashwin Kumar
+
+DATASETS
+--------
+1. marketing_AB.csv — 588,101 rows. Columns (post-clean): user_id, test_group,
+   converted, total_ads, most_ads_day, most_ads_hour.
+   Groups: ad (n=564,577) vs psa (n=23,524).
+2. digital_marketing_campaign.csv — 8,000 rows, customer-level, target = Conversion.
+
+DISCLOSURES
+-----------
+- Group imbalance in marketing_AB.csv (ad ~96%, psa ~4%) is handled by tests that do
+  not require equal arms: a two-proportion z-test pools variance correctly across
+  unequal n; Welch's t-test does not assume equal variance; chi-square operates on
+  raw counts. The retrospective sample-size check confirms the psa arm is large
+  enough to detect the observed effect at alpha=0.05, power=0.8.
+- digital_marketing_campaign.csv is a cross-sectional snapshot. There are no
+  timestamps, so the train/test split is random and stratified by Conversion, not
+  temporal. Findings should not be extrapolated to a future time window without a
+  proper time-based holdout.
+- Random Forest uses class_weight='balanced' because Conversion is the minority
+  class. This re-weights samples inversely to class frequency at split time.
+
+FORMULAS
+--------
+Two-proportion z-test (pooled variance):
+    p_pool = (x_ad + x_psa) / (n_ad + n_psa)
+    SE_pool = sqrt(p_pool * (1 - p_pool) * (1/n_ad + 1/n_psa))
+    z = (p_ad - p_psa) / SE_pool
+    p_value = 2 * (1 - Phi(|z|))
+
+95% CI on lift (unpooled variance):
+    SE = sqrt(p_ad*(1-p_ad)/n_ad + p_psa*(1-p_psa)/n_psa)
+    CI = (p_ad - p_psa) +/- 1.96 * SE
+
+Chi-square test of independence:
+    chi2 = sum((O_ij - E_ij)^2 / E_ij), dof = (rows-1) * (cols-1)
+    E_ij = row_total * col_total / grand_total
+
+Welch's t-test (unequal variance):
+    t = (mean1 - mean2) / sqrt(s1^2/n1 + s2^2/n2)
+    Welch-Satterthwaite degrees of freedom.
+
+Sample size per arm (two-proportion, two-sided):
+    n = ((z_{alpha/2} + z_{beta})^2 * (p1*(1-p1) + p2*(1-p2))) / (p1 - p2)^2
+    With alpha=0.05 (z_{alpha/2}=1.96) and power=0.8 (z_{beta}=0.8416).
+
+RANDOM FOREST HYPERPARAMETERS
+-----------------------------
+RandomForestClassifier(
+    n_estimators=300,
+    max_depth=12,
+    min_samples_leaf=5,
+    class_weight='balanced',
+    random_state=42,
+    n_jobs=-1,
+)
+
+Preprocessing:
+- Dropped id-type / constant columns: ['CustomerID', 'AdvertisingPlatform', 'AdvertisingTool']
+- One-hot encoded categoricals: ['CampaignChannel', 'CampaignType', 'Gender']
+- Standardised numerics with StandardScaler (RF is scale-invariant; included for
+  pipeline consistency).
+- 80/20 stratified train/test split, random_state=42.
+
+METRICS
+-------
+- Accuracy: overall correct rate.
+- ROC-AUC: ranking quality across all thresholds; preferred under class imbalance.
+- F1: harmonic mean of precision and recall on the positive class.
+- Precision: of customers flagged as converters, how many actually converted.
+- Recall: of true converters, how many were flagged.
+- Confusion matrix: raw TN/FP/FN/TP counts.
+- 5-fold StratifiedKFold cross-validated ROC-AUC: stability check on the training set.
+
+REPRODUCIBILITY
+---------------
+random_state=42 is set on train_test_split, RandomForestClassifier,
+StratifiedKFold, and permutation_importance.

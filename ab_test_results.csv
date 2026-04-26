@@ -1,0 +1,21 @@
+test_name,metric,value,interpretation
+two_prop_z_test,p_ad,0.02555,ad group conversion rate
+two_prop_z_test,p_psa,0.01785,psa group conversion rate
+two_prop_z_test,abs_lift_pp,0.7692,ad beats psa by abs_lift_pp percentage points
+two_prop_z_test,rel_lift_pct,43.085,ad is rel_lift_pct% higher than psa
+two_prop_z_test,z_stat,7.3701,test statistic
+two_prop_z_test,p_value,1.7053e-13,two-sided p-value
+two_prop_z_test,ci_low,0.005951,lower bound of 95% CI on lift (proportion scale)
+two_prop_z_test,ci_high,0.009434,upper bound of 95% CI on lift (proportion scale)
+chi_square,chi2,54.0058,chi-square statistic
+chi_square,p_value,1.99896e-13,p-value
+chi_square,dof,1,degrees of freedom
+welch_t_test,mean_ads_ad,24.8234,mean ads served to ad group
+welch_t_test,mean_ads_psa,24.7611,mean ads served to psa group
+welch_t_test,t_stat,0.218,t statistic
+welch_t_test,p_value,0.827433,p-value
+sample_size,required_n_per_arm,5628,minimum n per arm at alpha=0.05 power=0.8
+sample_size,actual_psa_n,23524,actual psa arm size
+sample_size,powered,yes,whether the test was adequately powered
+simpsons_check,reversal_days,none,days where psa beat ad within segment
+simpsons_check,simpsons_paradox_detected,no,yes if any segment-level reversal exists
